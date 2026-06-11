@@ -1,0 +1,128 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String?   @unique
+  passwordHash  String?
+  phone         String    @unique
+  fullName      String
+  cccd          String?   @unique
+  role          String    @default("customer") // "customer", "staff", "admin"
+  avatarUrl     String?
+  dateOfBirth   DateTime?
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  customerBookings Booking[]     @relation("CustomerBookings")
+  staffBookings    Booking[]     @relation("StaffBookings")
+  testimonials     Testimonial[]
+  portfolioItems   PortfolioItem[]
+  schedules        StaffSchedule[]
+  actionLogs       ActionLog[]
+}
+
+model Service {
+  id              String    @id @default(cuid())
+  name            String
+  description     String?
+  price           Float
+  durationMinutes Int
+  category        String?
+  isActive        Boolean   @default(true)
+  imageUrl        String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  bookings        Booking[]
+  portfolioItems  PortfolioItem[]
+}
+
+model Booking {
+  id            String   @id @default(cuid())
+  customerId    String?
+  customer      User?     @relation("CustomerBookings", fields: [customerId], references: [id])
+  
+  // For quick booking without account
+  name          String?
+  phone         String?
+  cccd          String?
+  
+  serviceId     String?
+  service       Service?  @relation(fields: [serviceId], references: [id])
+  serviceName   String?   // Store name if serviceId is missing
+  
+  staffId       String?
+  staff         User?     @relation("StaffBookings", fields: [staffId], references: [id])
+  
+  date          String
+  status        String    @default("pending") // "pending", "confirmed", "completed", "cancelled"
+  notes         String?
+  facePhotoName String?
+  priceAtTime   Float?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  testimonials  Testimonial[]
+}
+
+model Testimonial {
+  id          String   @id @default(cuid())
+  bookingId   String
+  booking     Booking  @relation(fields: [bookingId], references: [id])
+  customerId  String
+  customer    User     @relation(fields: [customerId], references: [id])
+  rating      Int
+  comment     String?
+  photos      String?  // JSON array of URLs as string
+  isApproved  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+model PortfolioItem {
+  id              String   @id @default(cuid())
+  title           String
+  description     String?
+  serviceId       String?
+  service         Service? @relation(fields: [serviceId], references: [id])
+  beforeImageUrl  String?
+  afterImageUrl   String?
+  staffId         String?
+  staff           User?    @relation(fields: [staffId], references: [id])
+  createdAt       DateTime @default(now())
+}
+
+model StaffSchedule {
+  id          String   @id @default(cuid())
+  staffId     String
+  staff       User     @relation(fields: [staffId], references: [id])
+  dayOfWeek   Int      // 0-6
+  startTime   String
+  endTime     String
+  isAvailable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model BusinessSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String?
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model ActionLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+}
